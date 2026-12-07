@@ -5,7 +5,7 @@
 **TailPulse Solana** helps Solana traders, researchers, and crypto media creators separate genuine long-tail token demand from thin-book FDV traps — combining live **CoinGecko Onchain Solana API** forensics, direct **Solana Mainnet RPC** wallet scanning (Phantom / Solflare read-only), and a **1-click `1200×675` HD PNG Media Card Studio** for instant publishing on X, Substack, and Telegram.
 
 * **Live Demo:** https://tailpulse-solana.chuuttaichinh.workers.dev
-* **Demo Video (≤ 3 min):** `https://youtu.be/...` *(update with your public YouTube/Loom/X demo URL)*
+* **Demo Video (≤ 3 min):** https://youtu.be/gol0Jqsq5Zs 
 
 ---
 

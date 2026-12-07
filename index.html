@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TailPulse Solana — Long-Tail Liquidity Forensics, Wallet X-Ray & Media Studio</title>
+  <meta name="description" content="Real-time Solana long-tail token liquidity forensics, organic trader churn scoring, Phantom/Solflare wallet X-ray, and 1-click 1200x675 shareable Media Cards powered by CoinGecko API." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%239945FF'/%3E%3Cstop offset='1' stop-color='%2314F195'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230B1120'/%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='none' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M16 40 L26 28 L35 34 L48 19' fill='none' stroke='%2314F195' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='48' cy='19' r='4.5' fill='%238DC647'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">TP</div>
+        <div>
+          <div class="brand-title">TailPulse <span class="sol-grad">Solana</span></div>
+          <div class="brand-sub">Long-Tail Forensics &bull; Wallet X-Ray &bull; Media Studio</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a class="cg-pill" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" title="Data powered by CoinGecko API">
+          <span class="cg-dot"></span>
+          <span>Data powered by <strong>CoinGecko API</strong></span>
+        </a>
+        <button id="btnApiSettings" class="btn btn-ghost" type="button" title="Configure optional CoinGecko Pro/Demo key in local session">
+          <span id="apiModeDot" class="status-dot"></span>
+          <span id="apiModeLabel">API Mode</span>
+        </button>
+        <button id="btnConnectWallet" class="btn btn-sol" type="button">
+          Connect Solana Wallet
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Summary & Live Global Solana Pulse -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">SOLANA LONG-TAIL INTELLIGENCE &bull; ANALYTICS, DATA &amp; MEDIA</div>
+          <h1>Separate <span class="sol-grad">Real Solana Demand</span> From Thin-Book FDV Traps</h1>
+          <p class="hero-desc">
+            Inspect live Solana DEX long-tail pools via <strong>CoinGecko Onchain API</strong>, audit liquidity depth &amp; bot-churn signals, X-ray any Solana wallet via Mainnet RPC, and export publication-grade <strong>1200&times;675 PNG Media Cards</strong> in one click.
+          </p>
+        </div>
+        <div class="hero-search-card">
+          <label for="globalSearchInput" class="label-sm">Inspect Any Solana Token / Symbol / SPL Mint</label>
+          <div class="search-row">
+            <input id="globalSearchInput" type="text" placeholder="e.g. BONK, JUP, WIF, or paste SPL mint address..." autocomplete="off" />
+            <button id="btnGlobalSearch" class="btn btn-emerald" type="button">Analyze</button>
+          </div>
+          <div class="quick-chips">
+            <span class="muted-xs">Quick inspect:</span>
+            <button class="chip-btn" data-quick-search="BONK" type="button">BONK</button>
+            <button class="chip-btn" data-quick-search="JUP" type="button">JUP</button>
+            <button class="chip-btn" data-quick-search="WIF" type="button">WIF</button>
+            <button class="chip-btn" data-quick-search="FARTCOIN" type="button">FARTCOIN</button>
+            <button class="chip-btn" data-quick-search="PENGU" type="button">PENGU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live KPI Strip -->
+      <div class="kpi-grid" id="kpiStrip">
+        <div class="kpi-card">
+          <div class="kpi-label">SOL Spot Price (CoinGecko)</div>
+          <div class="kpi-val num" id="kpiSolPrice">—</div>
+          <div class="kpi-meta" id="kpiSolChange">Loading live market data...</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Long-Tail Pools Scanned</div>
+          <div class="kpi-val num" id="kpiPoolCount">—</div>
+          <div class="kpi-meta" id="kpiTotalVol">24h DEX volume across feed</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Median Liquidity / FDV Depth</div>
+          <div class="kpi-val num" id="kpiMedLiqFdv">—</div>
+          <div class="kpi-meta">Healthy threshold: &ge; 5.0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Organic Crowd Signal (Median)</div>
+          <div class="kpi-val num" id="kpiOrganicSignal">—</div>
+          <div class="kpi-meta">24h txns per unique trader</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Tabs -->
+  <main class="container main-wrap">
+    <nav class="tab-bar" role="tablist" aria-label="TailPulse Views">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="radar" type="button">
+        1. Long-Tail Radar
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="forensics" type="button">
+        2. Token Forensics &amp; OHLCV
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="wallet" type="button">
+        3. Solana Wallet X-Ray
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="media" type="button">
+        4. Media Card Studio &amp; API Log
+      </button>
+    </nav>
+
+    <!-- TAB 1: LIVE LONG-TAIL RADAR -->
+    <section id="tab-radar" class="tab-panel active">
+      <div class="toolbar">
+        <div class="seg-group" role="group" aria-label="Feed Selector">
+          <button class="seg-btn active" data-feed="trending_pools" type="button">Trending Solana Pools</button>
+          <button class="seg-btn" data-feed="new_pools" type="button">New Long-Tail Launches</button>
+          <button class="seg-btn" data-feed="pools" type="button">Top Liquidity Pools</button>
+        </div>
+
+        <div class="filter-group">
+          <select id="filterDex" aria-label="Filter by DEX">
+            <option value="all">All Solana DEXes</option>
+          </select>
+          <select id="filterSort" aria-label="Sort pools">
+            <option value="score">Sort: TailPulse Score (High &rarr; Low)</option>
+            <option value="volume">Sort: 24h Volume</option>
+            <option value="liquidity">Sort: Liquidity (USD)</option>
+            <option value="change">Sort: 24h Price Change</option>
+            <option value="buyers">Sort: Buyer Conviction %</option>
+          </select>
+          <button id="btnRefreshRadar" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+        </div>
+      </div>
+
+      <div id="radarStatus" class="status-banner hidden"></div>
+
+      <div class="table-card">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Pool / DEX</th>
+                <th class="right">Price (USD)</th>
+                <th class="right">24h %</th>
+                <th class="right">Liquidity / FDV</th>
+                <th class="right">24h Volume</th>
+                <th class="right">Tx / Trader (Churn)</th>
+                <th class="right">Buyer Pressure</th>
+                <th class="center">TailPulse Score</th>
+                <th class="right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="radarTableBody">
+              <tr><td colspan="9" class="loading-cell">Fetching live Solana long-tail pools from CoinGecko API...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="methodology-bar">
+        <strong>How TailPulse Score (0–100) works:</strong>
+        Combines <span>Liquidity/FDV depth (30%)</span>, <span>Organic Trader Breadth — low bot churn (25%)</span>, <span>Buyer/Seller Balance (20%)</span>, <span>Pool Liquidity Scale (15%)</span>, and <span>Pool Age Maturity (10%)</span>. Informational analytics only — not financial advice.
+      </div>
+    </section>
+
+    <!-- TAB 2: TOKEN FORENSICS & OHLCV DEEP-DIVE -->
+    <section id="tab-forensics" class="tab-panel">
+      <div id="forensicsEmpty" class="empty-box hidden">
+        Select any Solana pool from the Long-Tail Radar or search a token above to launch full forensics.
+      </div>
+
+      <div id="forensicsContent">
+        <div class="forensics-header card">
+          <div class="fh-left">
+            <div class="token-avatar" id="fAvatar">S</div>
+            <div>
+              <div class="fh-title-row">
+                <h2 id="fName">Select a Solana Pool</h2>
+                <span class="badge badge-sol" id="fDex">Solana DEX</span>
+                <span class="badge" id="fAge">Age: —</span>
+              </div>
+              <div class="fh-meta-row">
+                <span class="mono-pill" id="fMintShort">Mint: —</span>
+                <button id="btnCopyMint" class="btn-inline" type="button">Copy Mint</button>
+                <a id="linkSolscan" href="#" target="_blank" rel="noopener noreferrer" class="btn-inline">Solscan &#8599;</a>
+                <a id="linkJupiter" href="#" target="_blank" rel="noopener noreferrer" class="btn-inline">Jupiter &#8599;</a>
+                <a id="linkGecko" href="#" target="_blank" rel="noopener noreferrer" class="btn-inline">CoinGecko &#8599;</a>
+              </div>
+            </div>
+          </div>
+          <div class="fh-right">
+            <div class="price-big num" id="fPrice">—</div>
+            <div class="change-strip num" id="fChanges">5m: — &bull; 1h: — &bull; 24h: —</div>
+            <div class="fh-cta">
+              <button id="btnOpenMediaCard" class="btn btn-emerald" type="button">Export 1200&times;675 Media Card (PNG)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="forensics-grid">
+          <!-- Left: OHLCV Chart + Slippage Simulator -->
+          <div class="col-stack">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Live Onchain Price Action (15-Min OHLCV Candles)</h3>
+                  <div class="muted-xs" id="chartSubtitle">Powered by CoinGecko Onchain OHLCV API</div>
+                </div>
+                <div class="seg-group seg-sm">
+                  <button class="seg-btn active" data-tf="minute:15" type="button">15m (6h)</button>
+                  <button class="seg-btn" data-tf="hour:1" type="button">1h (24h)</button>
+                  <button class="seg-btn" data-tf="day:1" type="button">1d (14d)</button>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="ohlcvCanvas" width="760" height="300"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Constant-Product Slippage Reality Check</h3>
+                  <div class="muted-xs">Estimated price impact against live pool reserve (single-pool AMM approximation)</div>
+                </div>
+              </div>
+              <div class="slippage-controls">
+                <label for="slippageAmountInput" class="label-sm">Test Trade Size (USD):</label>
+                <input id="slippageAmountInput" type="number" min="10" step="100" value="2500" />
+                <div class="quick-chips">
+                  <button class="chip-btn slip-preset" data-usd="500" type="button">$500</button>
+                  <button class="chip-btn slip-preset" data-usd="2500" type="button">$2,500</button>
+                  <button class="chip-btn slip-preset" data-usd="10000" type="button">$10,000</button>
+                  <button class="chip-btn slip-preset" data-usd="25000" type="button">$25,000</button>
+                </div>
+              </div>
+              <div class="slippage-grid" id="slippageResults"></div>
+            </div>
+          </div>
+
+          <!-- Right: TailPulse Score + 5-Factor Forensics -->
+          <div class="col-stack">
+            <div class="card score-panel">
+              <div class="score-top">
+                <div>
+                  <div class="eyebrow">TAILPULSE COMPOSITE SCORE</div>
+                  <h3 id="fVerdict">Analyzing Pool...</h3>
+                  <p class="muted-sm" id="fVerdictNote">Calculating depth, organic breadth, and buyer conviction.</p>
+                </div>
+                <div class="score-ring" id="fScoreRing">
+                  <span id="fScoreNum" class="num">--</span>
+                  <small>/100</small>
+                </div>
+              </div>
+              <div class="factor-list" id="fFactorList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>24h Onchain Orderflow &amp; Trader Breadth</h3>
+              </div>
+              <div class="metric-kv-grid num" id="fOrderflowGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SOLANA WALLET LONG-TAIL X-RAY -->
+    <section id="tab-wallet" class="tab-panel">
+      <div class="card wallet-hero">
+        <div class="wh-left">
+          <div class="eyebrow">DIRECT SOLANA MAINNET RPC + COINGECKO MULTI-TOKEN API</div>
+          <h2>Solana Wallet Long-Tail Exposure X-Ray</h2>
+          <p class="muted-sm">
+            Connect Phantom / Solflare (read-only — never requests signing or transactions) or paste any public Solana address to scan SPL &amp; Token-2022 holdings via Solana Mainnet RPC and value every long-tail position live through CoinGecko.
+          </p>
+        </div>
+        <div class="wh-controls">
+          <div class="search-row">
+            <input id="walletAddressInput" type="text" placeholder="Paste any Solana wallet address (Base58)..." autocomplete="off" />
+            <button id="btnScanWallet" class="btn btn-sol" type="button">Scan Wallet</button>
+          </div>
+          <div class="quick-chips">
+            <span class="muted-xs">Live public wallets to test:</span>
+            <button class="chip-btn wallet-sample" data-wallet="vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg" type="button">Solana Test Sample #1</button>
+            <button class="chip-btn wallet-sample" data-wallet="GThUX1Atko4tqhN2NaiTazWSeFWMuiUiswQrunPiLazg" type="button">Jupiter Ecosystem Wallet</button>
+            <button id="btnConnectWalletTab" class="chip-btn chip-accent" type="button">Use Connected Phantom/Solflare</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="walletStatus" class="status-banner hidden"></div>
+
+      <div id="walletResults" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Valued Portfolio</div>
+            <div class="kpi-val num" id="wTotalUsd">$0.00</div>
+            <div class="kpi-meta" id="wAddrDisplay">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Native SOL Balance</div>
+            <div class="kpi-val num" id="wSolBal">0.00 SOL</div>
+            <div class="kpi-meta" id="wSolUsd">$0.00</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Long-Tail SPL Tokens</div>
+            <div class="kpi-val num" id="wTokenCount">0</div>
+            <div class="kpi-meta" id="wLongTailPct">0% of valued portfolio</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Thin-Liquidity Risk Flags</div>
+            <div class="kpi-val num" id="wRiskFlags">0</div>
+            <div class="kpi-meta">Tokens with &lt;$50k reserve or low depth</div>
+          </div>
+        </div>
+
+        <div class="table-card" style="margin-top:18px;">
+          <div class="card-head" style="padding:18px 20px 10px 20px;">
+            <h3>Live SPL Holdings Valued by CoinGecko Onchain API</h3>
+            <button id="btnExportWalletCard" class="btn btn-emerald btn-sm" type="button">Export Wallet X-Ray Card (PNG)</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th class="right">Balance</th>
+                  <th class="right">Price (USD)</th>
+                  <th class="right">Position Value</th>
+                  <th class="right">FDV / Volume (24h)</th>
+                  <th class="center">Liquidity Tier</th>
+                  <th class="right">Inspect</th>
+                </tr>
+              </thead>
+              <tbody id="walletTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MEDIA CARD STUDIO & COINGECKO API TELEMETRY -->
+    <section id="tab-media" class="tab-panel">
+      <div class="media-grid">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Publication-Grade 1200&times;675 Media Card Studio</h3>
+              <div class="muted-xs">Ready for X (Twitter), Telegram, Substack &amp; Crypto Research Threads</div>
+            </div>
+            <div class="media-actions">
+              <button id="btnDownloadPng" class="btn btn-emerald" type="button">Download HD PNG</button>
+              <button id="btnCopyCaption" class="btn btn-ghost" type="button">Copy X Caption</button>
+            </div>
+          </div>
+
+          <div class="media-canvas-wrap">
+            <canvas id="mediaCardCanvas" width="1200" height="675"></canvas>
+          </div>
+
+          <div class="caption-box">
+            <label for="mediaCaptionText" class="label-sm">Auto-Generated Research Post Caption (With Attribution)</label>
+            <textarea id="mediaCaptionText" rows="4" readonly></textarea>
+          </div>
+        </div>
+
+        <div class="col-stack">
+          <div class="card">
+            <div class="card-head">
+              <h3>Live API &amp; Solana RPC Telemetry</h3>
+              <button id="btnClearCache" class="btn btn-ghost btn-sm" type="button">Clear 60s Cache</button>
+            </div>
+            <p class="muted-xs" style="margin-bottom:12px;">
+              Transparent log of live CoinGecko API &amp; Solana Mainnet RPC calls made during this session (60-second response caching enabled to respect rate limits).
+            </p>
+            <div class="telemetry-list num" id="telemetryList"></div>
+          </div>
+
+          <div class="card">
+            <h3>CoinGecko Attribution &amp; Architecture</h3>
+            <ul class="bullet-clean">
+              <li>All market prices, DEX liquidity reserves, 24h volumes, trader counts, and OHLCV candles are sourced live from the <strong>CoinGecko API</strong> (<a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">coingecko.com/en/api</a>).</li>
+              <li>Supports secure Cloudflare Pages Function proxy (<code>/api/cg/*</code> using <code>COINGECKO_PRO_API_KEY</code>), optional local session key, and public Onchain API fallback.</li>
+              <li>Zero API keys are ever hardcoded or committed to source control.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer with Mandatory CoinGecko API Attribution -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>TailPulse Solana</strong> &mdash; Built for <em>Long Tail: A Solana Hackathon (Analytics, Data &amp; Media Track)</em>. Informational analytics only; not financial advice.
+      </div>
+      <div class="footer-attr">
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" class="cg-footer-link">
+          <span class="cg-dot"></span>
+          <span>Price &amp; Onchain DEX data powered by <strong>CoinGecko API</strong></span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- API Settings Modal (Optional Local Session CoinGecko Pro/Demo Key) -->
+  <div id="apiModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <div class="modal-backdrop" data-close-modal="true"></div>
+    <div class="modal-dialog card">
+      <div class="card-head">
+        <h3 id="apiModalTitle">CoinGecko API Configuration</h3>
+        <button class="btn-icon" data-close-modal="true" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p class="muted-sm" style="margin-bottom:14px;">
+        When deployed on Cloudflare Pages with <code>COINGECKO_PRO_API_KEY</code> set as a server secret, TailPulse automatically routes through <code>/api/cg/*</code>. For local or custom testing, you may optionally supply a CoinGecko Analyst/Pro or Demo key below (stored only in this tab's <code>sessionStorage</code>).
+      </p>
+      <div class="form-field">
+        <label for="inputCgTier" class="label-sm">API Route Mode</label>
+        <select id="inputCgTier">
+          <option value="auto">Auto (Cloudflare /api/cg Proxy &rarr; Public Onchain Fallback)</option>
+          <option value="pro">Direct CoinGecko Pro/Analyst API (x-cg-pro-api-key)</option>
+          <option value="demo">Direct CoinGecko Demo API (x-cg-demo-api-key)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="inputCgKey" class="label-sm">Optional CoinGecko API Key (Session Only)</label>
+        <input id="inputCgKey" type="password" placeholder="CG-xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+      </div>
+      <div class="form-field">
+        <label for="inputSolRpc" class="label-sm">Solana Mainnet RPC Endpoint</label>
+        <input id="inputSolRpc" type="text" value="https://api.mainnet-beta.solana.com" />
+      </div>
+      <div class="modal-foot">
+        <button id="btnResetApiConfig" class="btn btn-ghost" type="button">Reset to Auto</button>
+        <button id="btnSaveApiConfig" class="btn btn-emerald" type="button">Save &amp; Reload Data</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

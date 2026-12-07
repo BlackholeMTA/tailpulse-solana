@@ -50,7 +50,27 @@ export default {
       });
     }
 
-    // 2. Read-only Solana Mainnet JSON-RPC Proxy (/api/sol-rpc)
+    // 2. Solana Mainnet Onchain Balances Proxy (/api/sol-balances/<address>)
+    if (url.pathname.startsWith("/api/sol-balances/") && request.method === "GET") {
+      const addr = url.pathname.slice("/api/sol-balances/".length).trim();
+      if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) {
+        return jsonResponse({ error: "Invalid Solana Base58 address." }, 400);
+      }
+      const upstreamRes = await fetch(`https://lite-api.jup.ag/ultra/v1/balances/${addr}`, {
+        headers: { Accept: "application/json", "User-Agent": "TailPulse-Solana/1.0" },
+        cf: { cacheTtl: 15, cacheEverything: true }
+      });
+      const text = await upstreamRes.text();
+      return new Response(text, {
+        status: upstreamRes.status,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": upstreamRes.ok ? "public, max-age=15" : "no-store"
+        }
+      });
+    }
+
+    // 3. Read-only Solana Mainnet JSON-RPC Proxy (/api/sol-rpc) — supports custom SOLANA_RPC_URL secret
     if (url.pathname === "/api/sol-rpc" && request.method === "POST") {
       let body;
       try {

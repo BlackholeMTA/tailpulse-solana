@@ -48,7 +48,30 @@ class TailPulseHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/api/cg/"):
             return self.handle_cg_proxy()
+        if self.path.startswith("/api/sol-balances/"):
+            return self.handle_sol_balances_proxy()
         return super().do_GET()
+
+    def handle_sol_balances_proxy(self):
+        addr = self.path[len("/api/sol-balances/"):].split("?", 1)[0].strip()
+        if not addr or len(addr) < 32 or len(addr) > 44:
+            return self.send_json(400, {"error": "Invalid Solana Base58 address."})
+        req = urllib.request.Request(
+            f"https://lite-api.jup.ag/ultra/v1/balances/{addr}",
+            headers={"Accept": "application/json", "User-Agent": "TailPulse-Solana/1.0"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                data = resp.read()
+                self.send_response(resp.status)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "public, max-age=15")
+                self.end_headers()
+                self.wfile.write(data)
+        except urllib.error.HTTPError as e:
+            self.send_json(e.code, {"error": e.read().decode("utf-8", errors="replace")})
+        except Exception as exc:
+            self.send_json(502, {"error": str(exc)})
 
     def do_POST(self):
         if self.path.split("?", 1)[0] == "/api/sol-rpc":

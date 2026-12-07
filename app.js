@@ -891,6 +891,69 @@
     throw lastErr || new Error("All Solana RPC endpoints failed");
   }
 
+  async function fetchSolanaOnchainBalances(addr) {
+    // 1. If user explicitly configured a custom private Solana RPC (e.g. Helius/QuickNode), use JSON-RPC directly
+    const isCustomRpc = state.config.solRpc && state.config.solRpc !== "https://api.mainnet-beta.solana.com";
+    if (isCustomRpc) {
+      const [balRes, spl1, spl2] = await Promise.all([
+        solanaRpcCall("getBalance", [addr]),
+        solanaRpcCall("getTokenAccountsByOwner", [addr, { programId: SPL_TOKEN_PROGRAM }, { encoding: "jsonParsed" }]),
+        solanaRpcCall("getTokenAccountsByOwner", [addr, { programId: SPL_TOKEN_2022_PROGRAM }, { encoding: "jsonParsed" }]).catch(() => ({ value: [] }))
+      ]);
+      const mintMap = new Map();
+      for (const acc of [...(spl1?.value || []), ...(spl2?.value || [])]) {
+        const info = acc?.account?.data?.parsed?.info;
+        const amt = num(info?.tokenAmount?.uiAmount);
+        if (info?.mint && amt > 0) mintMap.set(info.mint, (mintMap.get(info.mint) || 0) + amt);
+      }
+      return { solBal: num(balRes?.value) / 1e9, mintMap, slot: balRes?.context?.slot || null };
+    }
+
+    // 2. Primary production path: Solana Onchain Balances via same-origin Worker proxy -> direct Jupiter Ultra fallback
+    const balanceUrls = [
+      { url: `/api/sol-balances/${addr}`, label: "Solana Balances Edge" },
+      { url: `https://lite-api.jup.ag/ultra/v1/balances/${addr}`, label: "Jupiter Solana Balances" }
+    ];
+    let lastErr = null;
+    for (const src of balanceUrls) {
+      const t0 = performance.now();
+      try {
+        const res = await fetch(src.url, { headers: { Accept: "application/json" } });
+        logTelemetry(src.label, `/balances/${shortAddr(addr)}`, res.status, performance.now() - t0, false);
+        const ct = res.headers.get("content-type") || "";
+        if (!res.ok || !ct.includes("application/json")) {
+          lastErr = new Error(`HTTP ${res.status}`);
+          continue;
+        }
+        const data = await res.json();
+        const solBal = num(data?.SOL?.uiAmount);
+        const slot = data?.SOL?.slot || null;
+        const mintMap = new Map();
+        for (const [k, v] of Object.entries(data || {})) {
+          if (k === "SOL" || !v) continue;
+          const amt = num(v.uiAmount);
+          if (amt > 0) mintMap.set(k, amt);
+        }
+        return { solBal, mintMap, slot };
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+
+    // 3. Last-resort fallback: Solana JSON-RPC
+    const [balRes, spl1] = await Promise.all([
+      solanaRpcCall("getBalance", [addr]),
+      solanaRpcCall("getTokenAccountsByOwner", [addr, { programId: SPL_TOKEN_PROGRAM }, { encoding: "jsonParsed" }])
+    ]);
+    const mintMap = new Map();
+    for (const acc of spl1?.value || []) {
+      const info = acc?.account?.data?.parsed?.info;
+      const amt = num(info?.tokenAmount?.uiAmount);
+      if (info?.mint && amt > 0) mintMap.set(info.mint, (mintMap.get(info.mint) || 0) + amt);
+    }
+    return { solBal: num(balRes?.value) / 1e9, mintMap, slot: balRes?.context?.slot || null };
+  }
+
   async function scanSolanaWallet(address) {
     const addr = (address || "").trim();
     const status = $("#walletStatus");
@@ -901,30 +964,14 @@
       return;
     }
 
-    status.textContent = `Querying Solana Mainnet RPC for ${shortAddr(addr)} and valuing SPL tokens via CoinGecko Onchain API...`;
+    status.textContent = `Scanning Solana Mainnet holdings for ${shortAddr(addr)} and valuing SPL tokens via CoinGecko Onchain API...`;
     status.className = "status-banner";
     status.classList.remove("hidden");
 
     try {
       if (!state.solPriceUsd) await fetchSolSpotPrice();
-      const [balRes, spl1, spl2] = await Promise.all([
-        solanaRpcCall("getBalance", [addr]),
-        solanaRpcCall("getTokenAccountsByOwner", [addr, { programId: SPL_TOKEN_PROGRAM }, { encoding: "jsonParsed" }]),
-        solanaRpcCall("getTokenAccountsByOwner", [addr, { programId: SPL_TOKEN_2022_PROGRAM }, { encoding: "jsonParsed" }]).catch(() => ({ value: [] }))
-      ]);
-
-      const solBal = num(balRes?.value) / 1e9;
+      const { solBal, mintMap, slot } = await fetchSolanaOnchainBalances(addr);
       const solUsd = solBal * (state.solPriceUsd || 0);
-
-      // Aggregate positive SPL token balances by mint
-      const mintMap = new Map();
-      for (const acc of [...(spl1?.value || []), ...(spl2?.value || [])]) {
-        const info = acc?.account?.data?.parsed?.info;
-        const amt = num(info?.tokenAmount?.uiAmount);
-        if (info?.mint && amt > 0) {
-          mintMap.set(info.mint, (mintMap.get(info.mint) || 0) + amt);
-        }
-      }
 
       const mints = Array.from(mintMap.keys()).slice(0, 30);
       let tokenDetails = new Map();
@@ -981,7 +1028,7 @@
       };
 
       $("#wTotalUsd").textContent = fmtUsd(totalUsd, false);
-      $("#wAddrDisplay").textContent = shortAddr(addr) + " (Solana Mainnet)";
+      $("#wAddrDisplay").textContent = shortAddr(addr) + (slot ? ` • Mainnet Slot #${slot.toLocaleString()}` : " (Solana Mainnet)");
       $("#wSolBal").textContent = solBal.toFixed(4) + " SOL";
       $("#wSolUsd").textContent = fmtUsd(solUsd, false);
       $("#wTokenCount").textContent = String(holdings.length);
